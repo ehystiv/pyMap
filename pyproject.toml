@@ -1,0 +1,19 @@
+[project]
+name = "pymap"
+version = "0.1.0"
+description = "Genera mappe vettoriali SVG (strade, fiumi, ferrovie) da dati OpenStreetMap via Overpass API."
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.31",
+    "Pillow>=10.0",
+]
+
+[project.scripts]
+pymap = "pymap.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["pymap"]
