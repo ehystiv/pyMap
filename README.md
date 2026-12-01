@@ -37,6 +37,20 @@ pymap --center 41.8898 12.4692 --radius 500 -o output/quartiere.svg
 pymap --center 41.8898 12.4692 --radius-km 1.5 -o output/quartiere.svg
 ```
 
+### Scala fissa per la stampa
+
+Con `--scale N` il JPG A2 esce esattamente in scala 1:N. pymap calcola da solo l'area
+che riempie il foglio (al netto dei 12 mm di margine), a partire dal centro:
+
+```bash
+pymap --center 44.3530 11.7147 --scale 5000 --a2-orientation landscape -o output/imola.svg
+```
+
+A 1:5000 su A2 orizzontale l'area è 2850 × 1980 m: 1 km a terra = 200 mm sul foglio.
+`--scale` funziona con `--center` o `--place` (usa il centro del luogo geocodificato) e
+sostituisce `--radius`/`--radius-km`. La scala vale per il JPG; l'SVG mantiene le stesse
+proporzioni dentro il suo canvas.
+
 ### 3. Nome di un luogo (geocodifica via Nominatim)
 
 ```bash
@@ -72,6 +86,7 @@ pymap --center 45.4642 9.1900 --radius-km 2 --projection mercator -o output/mila
 | `--center LAT LON` | Centro area (richiede `--radius`/`--radius-km`) | — |
 | `--place NOME` | Nome del luogo da geocodificare | — |
 | `--radius` / `--radius-km` | Raggio intorno a `--center`, in metri/km | — |
+| `--scale N` | Scala fissa 1:N del JPG A2 (con `--center` o `--place`) | — |
 | `--bbox-pad` | Margine extra sul bbox risolto da `--place` (frazione) | `0.0` |
 | `--width` / `--height` | Dimensioni canvas SVG in px | `1920` / `1080` |
 | `--padding` | Margine minimo interno in px | `30` |

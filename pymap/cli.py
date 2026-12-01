@@ -11,8 +11,8 @@ from pymap import overpass
 from pymap.geocode import GeocodingError, geocode_place
 from pymap.parsing import parse_osm_data
 from pymap.projection import Projector
-from pymap.raster import RasterStyle, render_raster, save_jpeg
-from pymap.region import BoundingBox, bbox_from_center
+from pymap.raster import RasterStyle, ground_size_for_scale, render_raster, save_jpeg
+from pymap.region import BoundingBox, bbox_from_center, bbox_from_center_rect
 from pymap.render import StyleConfig, render_svg
 
 logger = logging.getLogger("pymap")
@@ -56,6 +56,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--radius-km", type=float, default=None,
         help="Raggio in chilometri intorno a --center (alternativa a --radius).",
+    )
+    parser.add_argument(
+        "--scale", type=float, default=None, metavar="N",
+        help=(
+            "Scala fissa 1:N del JPG A2 (es. 5000). Con --center o --place calcola "
+            "l'area che riempie il foglio a quella scala; sostituisce --radius."
+        ),
     )
     parser.add_argument(
         "--bbox-pad", type=float, default=0.0,
@@ -121,7 +128,33 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _bbox_for_scale(lat: float, lon: float, args: argparse.Namespace) -> BoundingBox:
+    width_m, height_m = ground_size_for_scale(args.scale, args.a2_orientation)
+    logger.info(
+        "Scala 1:%.0f su A2 %s: area di %.0f x %.0f m",
+        args.scale, args.a2_orientation, width_m, height_m,
+    )
+    return bbox_from_center_rect(lat, lon, width_m / 2, height_m / 2)
+
+
 def _resolve_bbox(args: argparse.Namespace) -> BoundingBox:
+    if args.scale is not None:
+        if args.bbox:
+            raise SystemExit("Errore: --scale non si usa con --bbox (usa --center o --place)")
+        if args.radius is not None or args.radius_km is not None:
+            raise SystemExit("Errore: --scale sostituisce --radius/--radius-km, non usarli insieme")
+        if args.bbox_pad:
+            raise SystemExit("Errore: --scale non si usa con --bbox-pad")
+        if args.center:
+            lat, lon = args.center
+        else:
+            logger.info("Geocodifica di '%s' tramite Nominatim...", args.place)
+            place_bbox = geocode_place(args.place)
+            lat = (place_bbox.min_lat + place_bbox.max_lat) / 2
+            lon = (place_bbox.min_lon + place_bbox.max_lon) / 2
+            logger.info("Centro risolto: %.6f, %.6f", lat, lon)
+        return _bbox_for_scale(lat, lon, args)
+
     if args.bbox:
         min_lat, min_lon, max_lat, max_lon = args.bbox
         return BoundingBox(min_lat=min_lat, min_lon=min_lon, max_lat=max_lat, max_lon=max_lon)

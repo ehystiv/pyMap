@@ -80,6 +80,25 @@ def a2_pixel_size(dpi: int, orientation: Orientation = "portrait") -> tuple[int,
     return long_px, short_px
 
 
+def ground_size_for_scale(
+    scale: float, orientation: Orientation = "portrait", padding_mm: float = 12.0
+) -> tuple[float, float]:
+    """Larghezza e altezza a terra (in metri) dell'area stampabile del foglio A2.
+
+    A scala 1:`scale`, 1 mm sul foglio vale `scale` mm a terra. L'area
+    stampabile è il foglio meno il margine `padding_mm` su ogni lato.
+    """
+    if scale <= 0:
+        raise ValueError("La scala deve essere positiva")
+    if orientation == "portrait":
+        paper_w, paper_h = A2_SHORT_MM, A2_LONG_MM
+    else:
+        paper_w, paper_h = A2_LONG_MM, A2_SHORT_MM
+    usable_w = paper_w - 2 * padding_mm
+    usable_h = paper_h - 2 * padding_mm
+    return usable_w * scale / 1000.0, usable_h * scale / 1000.0
+
+
 def _mm_to_px(mm: float, dpi: int) -> float:
     return mm / 25.4 * dpi
 

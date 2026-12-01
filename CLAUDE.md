@@ -21,7 +21,7 @@ pymap --place "Trastevere, Roma, Italia" -o output/trastevere.svg
 python -m pymap.cli --bbox 41.8862 12.4644 41.8934 12.4740 -o output/quartiere.svg
 ```
 
-Non esistono ancora test automatizzati (`tests/` è vuota) né linter/formatter configurati.
+Test con pytest in `tests/` (`pip install -e .[dev]` poi `pytest`). Nessun linter/formatter configurato.
 
 ## Architettura
 
