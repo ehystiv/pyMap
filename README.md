@@ -88,6 +88,7 @@ pymap --center 45.4642 9.1900 --radius-km 2 --projection mercator -o output/mila
 | `--radius` / `--radius-km` | Raggio intorno a `--center`, in metri/km | — |
 | `--shift E N` | Sposta il centro di E metri a est e N metri a nord (negativi: ovest/sud) | — |
 | `--municipio LAT LON` / `--municipio-place LUOGO` / `--municipio-center` | Disegna il simbolo del Municipio (in SVG e JPG) in un punto, in un luogo geocodificato o al centro della mappa | — |
+| `--vicolo` / `--vicolo-at LAT LON` | Evidenzia in viola un vicolo cieco reale (30–120 m) entro 500 m dal Municipio, oppure quello più vicino al punto indicato | — |
 | `--scale N` | Scala fissa 1:N del JPG A2 (con `--center` o `--place`) | — |
 | `--bbox-pad` | Margine extra sul bbox risolto da `--place` (frazione) | `0.0` |
 | `--width` / `--height` | Dimensioni canvas SVG in px | `1920` / `1080` |

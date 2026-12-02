@@ -19,7 +19,7 @@ from pymap.parsing import (
     ROAD_CATEGORY_ORDER,
     WATERWAY_CATEGORY_ORDER,
 )
-from pymap.marker import Marker, draw_marker
+from pymap.marker import Marker, draw_marker, draw_vicolo
 from pymap.projection import Projector, ProjectionMode
 
 Orientation = Literal["portrait", "landscape"]
@@ -172,10 +172,16 @@ def _draw_polygon_with_holes(
 
 
 MARKER_SIZE_MM = 12.0
+VICOLO_WIDTH_MM = 1.2
+VICOLO_BADGE_R_MM = 3.5
 
 
 def render_raster(
-    parsed: ParsedData, bbox, style: RasterStyle, markers: list[Marker] | None = None
+    parsed: ParsedData,
+    bbox,
+    style: RasterStyle,
+    markers: list[Marker] | None = None,
+    vicolo: list[tuple[float, float]] | None = None,
 ) -> Image.Image:
     """Disegna la mappa direttamente in pixel e restituisce un'immagine Pillow RGB."""
     width_px, height_px = a2_pixel_size(style.dpi, style.orientation)
@@ -224,6 +230,9 @@ def render_raster(
             if len(points) >= 2:
                 draw.line(points, fill=style.road_color, width=width_px_line, joint="curve")
 
+    if vicolo:
+        draw_vicolo(draw, projector.project_linestring(vicolo),
+                    _mm_to_px(VICOLO_WIDTH_MM, style.dpi), _mm_to_px(VICOLO_BADGE_R_MM, style.dpi))
     for m in markers or []:
         x, y = projector.project(m.lat, m.lon)
         draw_marker(draw, x, y, _mm_to_px(MARKER_SIZE_MM, style.dpi))

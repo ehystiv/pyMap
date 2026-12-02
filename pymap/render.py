@@ -12,7 +12,7 @@ from pymap.parsing import (
     ROAD_CATEGORY_ORDER,
     WATERWAY_CATEGORY_ORDER,
 )
-from pymap.marker import Marker, marker_svg
+from pymap.marker import Marker, marker_svg, vicolo_svg
 from pymap.projection import Projector
 
 # Spessori di default (in px, prima dello scale factor) per ciascuna categoria.
@@ -78,7 +78,11 @@ def _path_d_from_polygon(rings: list[list[tuple[float, float]]], decimals: int) 
 
 
 def render_svg(
-    parsed: ParsedData, projector: Projector, style: StyleConfig, markers: list[Marker] | None = None
+    parsed: ParsedData,
+    projector: Projector,
+    style: StyleConfig,
+    markers: list[Marker] | None = None,
+    vicolo: list[tuple[float, float]] | None = None,
 ) -> str:
     """Costruisce il documento SVG completo come stringa."""
     lines: list[str] = []
@@ -169,6 +173,9 @@ def render_svg(
         lines.append("</g>")
 
     # --- Simboli (sopra a tutto) ---
+    if vicolo:
+        pts = projector.project_linestring(vicolo)
+        lines.append(vicolo_svg(pts, width=style.width * 0.0025, r=style.width * 0.007, decimals=style.decimals))
     for m in markers or []:
         x, y = projector.project(m.lat, m.lon)
         lines.append(marker_svg(x, y, size=style.width * 0.022, decimals=style.decimals))

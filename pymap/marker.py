@@ -64,3 +64,42 @@ def draw_marker(draw: ImageDraw.ImageDraw, x: float, y: float, size: float) -> N
     draw.polygon(g["roof"], fill=MARKER_INK)
     for r in [g["beam"], *g["columns"], g["base"]]:
         draw.rectangle(r, fill=MARKER_INK)
+
+
+VICOLO_COLOR = "#7a3fb0"
+
+
+def _v_glyph(x: float, y: float, r: float) -> list[tuple[float, float]]:
+    """Lettera V come spezzata, dentro un cerchio di raggio r."""
+    return [(x - r * 0.42, y - r * 0.45), (x, y + r * 0.48), (x + r * 0.42, y - r * 0.45)]
+
+
+def _badge_pos(points: list[tuple[float, float]], r: float) -> tuple[float, float]:
+    """Posizione del cerchio «V»: oltre l'estremità chiusa, nella direzione del vicolo."""
+    (x0, y0), (x1, y1) = points[-2], points[-1]
+    dx, dy = x1 - x0, y1 - y0
+    length = (dx * dx + dy * dy) ** 0.5 or 1.0
+    return x1 + dx / length * r * 1.6, y1 + dy / length * r * 1.6
+
+
+def vicolo_svg(points: list[tuple[float, float]], width: float, r: float, decimals: int = 2) -> str:
+    f = lambda v: f"{round(v, decimals):g}"
+    d = "M" + " L".join(f"{f(x)},{f(y)}" for x, y in points)
+    bx, by = _badge_pos(points, r)
+    v = " ".join(f"{f(a)},{f(b)}" for a, b in _v_glyph(bx, by, r))
+    return "\n".join([
+        '<g id="vicolo" class="marker marker-vicolo">',
+        f'<path d="{d}" stroke="{VICOLO_COLOR}" stroke-width="{f(width)}" fill="none" stroke-linecap="round" stroke-linejoin="round" />',
+        f'<circle cx="{f(bx)}" cy="{f(by)}" r="{f(r * 1.12)}" fill="{MARKER_INK}" />',
+        f'<circle cx="{f(bx)}" cy="{f(by)}" r="{f(r)}" fill="{VICOLO_COLOR}" />',
+        f'<polyline points="{v}" stroke="{MARKER_INK}" stroke-width="{f(r * 0.24)}" fill="none" stroke-linecap="round" stroke-linejoin="round" />',
+        "</g>",
+    ])
+
+
+def draw_vicolo(draw: ImageDraw.ImageDraw, points: list[tuple[float, float]], width: float, r: float) -> None:
+    draw.line(points, fill=VICOLO_COLOR, width=max(1, round(width)), joint="curve")
+    bx, by = _badge_pos(points, r)
+    draw.ellipse((bx - r * 1.12, by - r * 1.12, bx + r * 1.12, by + r * 1.12), fill=MARKER_INK)
+    draw.ellipse((bx - r, by - r, bx + r, by + r), fill=VICOLO_COLOR)
+    draw.line(_v_glyph(bx, by, r), fill=MARKER_INK, width=max(1, round(r * 0.24)), joint="curve")
