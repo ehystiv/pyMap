@@ -10,6 +10,7 @@ from pathlib import Path
 
 from pymap import overpass
 from pymap.geocode import GeocodingError, geocode_place
+from pymap.marker import Marker
 from pymap.parsing import parse_osm_data
 from pymap.projection import Projector
 from pymap.raster import RasterStyle, ground_size_for_scale, render_raster, save_jpeg
@@ -64,6 +65,19 @@ def build_parser() -> argparse.ArgumentParser:
             "Sposta il centro di EST_M metri verso est e NORD_M metri verso nord "
             "(valori negativi: ovest/sud). Vale con --center e con --place insieme a --scale."
         ),
+    )
+    mun = parser.add_mutually_exclusive_group()
+    mun.add_argument(
+        "--municipio", nargs=2, type=float, default=None, metavar=("LAT", "LON"),
+        help="Disegna il simbolo del Municipio nel punto indicato.",
+    )
+    mun.add_argument(
+        "--municipio-place", default=None, metavar="LUOGO",
+        help="Disegna il simbolo del Municipio nel luogo indicato (geocodificato con Nominatim).",
+    )
+    mun.add_argument(
+        "--municipio-center", action="store_true",
+        help="Disegna il simbolo del Municipio al centro della mappa.",
     )
     parser.add_argument(
         "--scale", type=float, default=None, metavar="N",
@@ -266,7 +280,22 @@ def main(argv: list[str] | None = None) -> int:
         decimals=args.decimals,
     )
 
-    svg = render_svg(parsed, projector, style)
+    markers: list[Marker] = []
+    if args.municipio:
+        markers.append(Marker(*args.municipio))
+    elif args.municipio_place:
+        try:
+            mb = geocode_place(args.municipio_place)
+        except GeocodingError as exc:
+            print(f"Errore di geocodifica del Municipio: {exc}", file=sys.stderr)
+            return 1
+        markers.append(Marker((mb.min_lat + mb.max_lat) / 2, (mb.min_lon + mb.max_lon) / 2))
+    elif args.municipio_center:
+        markers.append(Marker((bbox.min_lat + bbox.max_lat) / 2, (bbox.min_lon + bbox.max_lon) / 2))
+    for m in markers:
+        logger.info("Municipio in %.6f, %.6f", m.lat, m.lon)
+
+    svg = render_svg(parsed, projector, style, markers=markers)
 
     output_path = Path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -293,7 +322,7 @@ def main(argv: list[str] | None = None) -> int:
             jpeg_quality=args.jpg_quality,
             projection=args.projection,
         )
-        image = render_raster(parsed, bbox, raster_style)
+        image = render_raster(parsed, bbox, raster_style, markers=markers)
         save_jpeg(image, str(jpg_path), quality=args.jpg_quality)
         print(f"JPG A2 ({image.width}x{image.height}px, {args.dpi} DPI) salvato in {jpg_path}")
 

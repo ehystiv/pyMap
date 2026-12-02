@@ -19,6 +19,7 @@ from pymap.parsing import (
     ROAD_CATEGORY_ORDER,
     WATERWAY_CATEGORY_ORDER,
 )
+from pymap.marker import Marker, draw_marker
 from pymap.projection import Projector, ProjectionMode
 
 Orientation = Literal["portrait", "landscape"]
@@ -170,7 +171,12 @@ def _draw_polygon_with_holes(
             draw.polygon(hole, fill=background_color)
 
 
-def render_raster(parsed: ParsedData, bbox, style: RasterStyle) -> Image.Image:
+MARKER_SIZE_MM = 12.0
+
+
+def render_raster(
+    parsed: ParsedData, bbox, style: RasterStyle, markers: list[Marker] | None = None
+) -> Image.Image:
     """Disegna la mappa direttamente in pixel e restituisce un'immagine Pillow RGB."""
     width_px, height_px = a2_pixel_size(style.dpi, style.orientation)
     padding_px = _mm_to_px(style.padding_mm, style.dpi)
@@ -217,6 +223,10 @@ def render_raster(parsed: ParsedData, bbox, style: RasterStyle) -> Image.Image:
             points = projector.project_linestring(coords)
             if len(points) >= 2:
                 draw.line(points, fill=style.road_color, width=width_px_line, joint="curve")
+
+    for m in markers or []:
+        x, y = projector.project(m.lat, m.lon)
+        draw_marker(draw, x, y, _mm_to_px(MARKER_SIZE_MM, style.dpi))
 
     return image
 

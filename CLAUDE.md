@@ -57,7 +57,7 @@ unica e passa i dati al successivo:
      `_dash_segments` (Pillow non supporta dash pattern nativamente).
 
 Ordine di disegno (sia SVG che raster) sempre: laghi/bacini → corsi d'acqua → ferrovie →
-strade, e dentro ogni categoria dalla meno alla più importante, così le strade principali
+strade → simboli (`marker.py`, es. il Municipio), e dentro ogni categoria dalla meno alla più importante, così le strade principali
 finiscono sempre sopra.
 
 `cli.py` è l'unico punto che conosce tutti i moduli e cablabile end-to-end; i moduli

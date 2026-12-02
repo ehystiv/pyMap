@@ -87,6 +87,7 @@ pymap --center 45.4642 9.1900 --radius-km 2 --projection mercator -o output/mila
 | `--place NOME` | Nome del luogo da geocodificare | — |
 | `--radius` / `--radius-km` | Raggio intorno a `--center`, in metri/km | — |
 | `--shift E N` | Sposta il centro di E metri a est e N metri a nord (negativi: ovest/sud) | — |
+| `--municipio LAT LON` / `--municipio-place LUOGO` / `--municipio-center` | Disegna il simbolo del Municipio (in SVG e JPG) in un punto, in un luogo geocodificato o al centro della mappa | — |
 | `--scale N` | Scala fissa 1:N del JPG A2 (con `--center` o `--place`) | — |
 | `--bbox-pad` | Margine extra sul bbox risolto da `--place` (frazione) | `0.0` |
 | `--width` / `--height` | Dimensioni canvas SVG in px | `1920` / `1080` |
