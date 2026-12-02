@@ -23,6 +23,7 @@ class DeadEnd:
     coords: list[tuple[float, float]]   # dall'incrocio all'estremità chiusa
     length_m: float
     distance_m: float                    # dall'estremità chiusa al punto di riferimento
+    clearance_m: float = 0.0             # spazio libero oltre l'estremità (per il cerchio «V»)
 
     @property
     def end(self) -> tuple[float, float]:
@@ -42,6 +43,34 @@ def distance_m(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 def _length(coords: list[tuple[float, float]]) -> float:
     return sum(distance_m(coords[i], coords[i + 1]) for i in range(len(coords) - 1))
+
+
+def _seg_dist_m(p, a, b) -> float:
+    """Distanza in metri del punto p dal segmento ab (piano locale centrato su p)."""
+    k = math.cos(math.radians(p[0])) * EARTH_RADIUS_M
+    def xy(q):
+        return (math.radians(q[1] - p[1]) * k, math.radians(q[0] - p[0]) * EARTH_RADIUS_M)
+    ax, ay = xy(a); bx, by = xy(b)
+    dx, dy = bx - ax, by - ay
+    L2 = dx * dx + dy * dy
+    t = 0.0 if L2 == 0 else max(0.0, min(1.0, -(ax * dx + ay * dy) / L2))
+    return math.hypot(ax + t * dx, ay + t * dy)
+
+
+def _clearance(end, tail_keys, parsed: ParsedData, radius_m: float = 60.0) -> float:
+    """Distanza dall'estremità chiusa alla strada più vicina che non sia il vicolo stesso."""
+    best = radius_m
+    dlat = math.degrees(radius_m / EARTH_RADIUS_M)
+    for lines in parsed.roads.values():
+        for coords in lines:
+            for i in range(len(coords) - 1):
+                a, b = coords[i], coords[i + 1]
+                if _key(a) in tail_keys and _key(b) in tail_keys:
+                    continue
+                if min(a[0], b[0]) > end[0] + dlat or max(a[0], b[0]) < end[0] - dlat:
+                    continue
+                best = min(best, _seg_dist_m(end, a, b))
+    return best
 
 
 def find_dead_ends(
@@ -79,12 +108,20 @@ def find_dead_ends(
                 length = _length(tail)
                 dist = distance_m(end, ref)
                 if min_length_m <= length <= max_length_m and dist <= max_distance_m:
-                    result.append(DeadEnd(tail, length, dist))
+                    clear = _clearance(end, {_key(p) for p in tail}, parsed)
+                    result.append(DeadEnd(tail, length, dist, clear))
     return result
 
 
-def choose_dead_end(candidates: list[DeadEnd], ideal_distance_m: float = 200.0) -> DeadEnd | None:
-    """Sceglie il vicolo più vicino alla distanza ideale dal riferimento (deterministico)."""
+def choose_dead_end(
+    candidates: list[DeadEnd], ideal_distance_m: float = 200.0, min_clearance_m: float = 25.0
+) -> DeadEnd | None:
+    """Sceglie il vicolo più vicino alla distanza ideale dal riferimento (deterministico).
+
+    Preferisce i vicoli con almeno `min_clearance_m` di spazio libero oltre la fine, così
+    il cerchio «V» non copre altre strade; se nessuno lo ha, li considera tutti.
+    """
     if not candidates:
         return None
-    return min(candidates, key=lambda d: (abs(d.distance_m - ideal_distance_m), -d.length_m))
+    roomy = [d for d in candidates if d.clearance_m >= min_clearance_m] or candidates
+    return min(roomy, key=lambda d: (abs(d.distance_m - ideal_distance_m), -d.length_m))

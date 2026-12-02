@@ -47,3 +47,11 @@ def test_cli_draws_vicolo(tmp_path, monkeypatch):
                    "--vicolo", "--dpi", "50", "-o", str(out)])
     assert rc == 0
     assert 'id="vicolo"' in out.read_text()
+
+
+def test_prefers_dead_end_with_room():
+    from pymap.deadend import DeadEnd
+    tight = DeadEnd([(0, 0), (0, 1)], 50, 200, clearance_m=10)
+    roomy = DeadEnd([(0, 0), (0, 1)], 50, 260, clearance_m=40)
+    assert choose_dead_end([tight, roomy]) is roomy
+    assert choose_dead_end([tight]) is tight
