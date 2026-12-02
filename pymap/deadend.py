@@ -58,10 +58,12 @@ def _seg_dist_m(p, a, b) -> float:
 
 
 def _clearance(end, tail_keys, parsed: ParsedData, radius_m: float = 60.0) -> float:
-    """Distanza dall'estremità chiusa alla strada più vicina che non sia il vicolo stesso."""
+    """Distanza dall'estremità chiusa dalla linea più vicina (strada, ferrovia o corso
+    d'acqua) che non sia il vicolo stesso."""
     best = radius_m
     dlat = math.degrees(radius_m / EARTH_RADIUS_M)
-    for lines in parsed.roads.values():
+    groups = list(parsed.roads.values()) + list(parsed.railways.values()) + list(parsed.waterways.values())
+    for lines in groups:
         for coords in lines:
             for i in range(len(coords) - 1):
                 a, b = coords[i], coords[i + 1]

@@ -55,3 +55,12 @@ def test_prefers_dead_end_with_room():
     roomy = DeadEnd([(0, 0), (0, 1)], 50, 260, clearance_m=40)
     assert choose_dead_end([tight, roomy]) is roomy
     assert choose_dead_end([tight]) is tight
+
+
+def test_clearance_counts_railways():
+    data = _data()
+    rail = [_pt(-50, 75), _pt(50, 75)]   # ferrovia 15 m oltre la fine del vicolo
+    data["elements"] += [{"type": "node", "id": 50 + i, "lat": p[0], "lon": p[1]} for i, p in enumerate(rail)]
+    data["elements"].append({"type": "way", "id": 200, "nodes": [50, 51], "tags": {"railway": "rail"}})
+    found = find_dead_ends(parse_osm_data(data), (LAT, LON))
+    assert len(found) == 1 and abs(found[0].clearance_m - 15) < 1
