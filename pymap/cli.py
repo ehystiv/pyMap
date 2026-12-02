@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import logging
 import sys
 from pathlib import Path
@@ -12,7 +13,7 @@ from pymap.geocode import GeocodingError, geocode_place
 from pymap.parsing import parse_osm_data
 from pymap.projection import Projector
 from pymap.raster import RasterStyle, ground_size_for_scale, render_raster, save_jpeg
-from pymap.region import BoundingBox, bbox_from_center, bbox_from_center_rect
+from pymap.region import EARTH_RADIUS_M, BoundingBox, bbox_from_center, bbox_from_center_rect
 from pymap.render import StyleConfig, render_svg
 
 logger = logging.getLogger("pymap")
@@ -56,6 +57,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--radius-km", type=float, default=None,
         help="Raggio in chilometri intorno a --center (alternativa a --radius).",
+    )
+    parser.add_argument(
+        "--shift", nargs=2, type=float, default=None, metavar=("EST_M", "NORD_M"),
+        help=(
+            "Sposta il centro di EST_M metri verso est e NORD_M metri verso nord "
+            "(valori negativi: ovest/sud). Vale con --center e con --place insieme a --scale."
+        ),
     )
     parser.add_argument(
         "--scale", type=float, default=None, metavar="N",
@@ -128,6 +136,16 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _apply_shift(lat: float, lon: float, args: argparse.Namespace) -> tuple[float, float]:
+    if not args.shift:
+        return lat, lon
+    east_m, north_m = args.shift
+    new_lat = lat + math.degrees(north_m / EARTH_RADIUS_M)
+    new_lon = lon + math.degrees(east_m / (EARTH_RADIUS_M * max(math.cos(math.radians(lat)), 1e-6)))
+    logger.info("Centro spostato di %+.0f m est, %+.0f m nord: %.6f, %.6f", east_m, north_m, new_lat, new_lon)
+    return new_lat, new_lon
+
+
 def _bbox_for_scale(lat: float, lon: float, args: argparse.Namespace) -> BoundingBox:
     width_m, height_m = ground_size_for_scale(args.scale, args.a2_orientation)
     logger.info(
@@ -153,6 +171,7 @@ def _resolve_bbox(args: argparse.Namespace) -> BoundingBox:
             lat = (place_bbox.min_lat + place_bbox.max_lat) / 2
             lon = (place_bbox.min_lon + place_bbox.max_lon) / 2
             logger.info("Centro risolto: %.6f, %.6f", lat, lon)
+        lat, lon = _apply_shift(lat, lon, args)
         return _bbox_for_scale(lat, lon, args)
 
     if args.bbox:
@@ -165,7 +184,7 @@ def _resolve_bbox(args: argparse.Namespace) -> BoundingBox:
         if args.radius is not None and args.radius_km is not None:
             raise SystemExit("Errore: specifica solo uno tra --radius e --radius-km")
         radius_m = args.radius if args.radius is not None else args.radius_km * 1000.0
-        lat, lon = args.center
+        lat, lon = _apply_shift(*args.center, args)
         return bbox_from_center(lat, lon, radius_m)
 
     # args.place

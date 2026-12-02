@@ -60,3 +60,20 @@ def test_cli_end_to_end(tmp_path, monkeypatch):
                    "--a2-orientation", "landscape", "--dpi", "50", "-o", str(out)])
     assert rc == 0 and out.exists() and out.with_suffix(".jpg").exists()
     assert math.isclose(seen["bbox"].area_km2(), 2.85 * 1.98, rel_tol=0.01)
+
+
+def test_shift_moves_center(tmp_path, monkeypatch):
+    seen = {}
+
+    def fake_fetch(bbox, **kwargs):
+        seen["bbox"] = bbox
+        return {"elements": []}
+
+    monkeypatch.setattr(overpass, "fetch_map_data", fake_fetch)
+    lat, lon = CENTER
+    cli.main(["--center", str(lat), str(lon), "--scale", "5000", "--a2-orientation", "landscape",
+              "--shift", "-500", "200", "--dpi", "50", "-o", str(tmp_path / "m.svg")])
+    b = seen["bbox"]
+    c_lat, c_lon = (b.min_lat + b.max_lat) / 2, (b.min_lon + b.max_lon) / 2
+    exp_lat, exp_lon = _offset(lat, lon, east_m=-500, north_m=200)
+    assert abs(c_lat - exp_lat) < 1e-9 and abs(c_lon - exp_lon) < 1e-9
