@@ -21,7 +21,7 @@ pymap --place "Trastevere, Roma, Italia" -o output/trastevere.svg
 python -m pymap.cli --bbox 41.8862 12.4644 41.8934 12.4740 -o output/quartiere.svg
 ```
 
-Non esistono ancora test automatizzati (`tests/` è vuota) né linter/formatter configurati.
+Test con pytest in `tests/` (`pip install -e .[dev]` poi `pytest`). Nessun linter/formatter configurato.
 
 ## Architettura
 
@@ -57,7 +57,7 @@ unica e passa i dati al successivo:
      `_dash_segments` (Pillow non supporta dash pattern nativamente).
 
 Ordine di disegno (sia SVG che raster) sempre: laghi/bacini → corsi d'acqua → ferrovie →
-strade, e dentro ogni categoria dalla meno alla più importante, così le strade principali
+strade → simboli (`marker.py`: il vicolo cieco trovato da `deadend.py`, poi il Municipio), e dentro ogni categoria dalla meno alla più importante, così le strade principali
 finiscono sempre sopra.
 
 `cli.py` è l'unico punto che conosce tutti i moduli e cablabile end-to-end; i moduli

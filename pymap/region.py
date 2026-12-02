@@ -68,3 +68,24 @@ def bbox_from_center(lat: float, lon: float, radius_m: float) -> BoundingBox:
         max_lat=lat + d_lat,
         max_lon=lon + d_lon,
     )
+
+
+def bbox_from_center_rect(lat: float, lon: float, half_width_m: float, half_height_m: float) -> BoundingBox:
+    """Bounding box rettangolare centrato su (lat, lon), con semi-lati in metri.
+
+    Usa la stessa correzione cos(lat) della proiezione equirettangolare, così
+    l'area proiettata mantiene esattamente le proporzioni richieste.
+    """
+    if half_width_m <= 0 or half_height_m <= 0:
+        raise ValueError("I semi-lati devono essere positivi")
+
+    d_lat = math.degrees(half_height_m / EARTH_RADIUS_M)
+    lat_rad = math.radians(lat)
+    d_lon = math.degrees(half_width_m / (EARTH_RADIUS_M * max(math.cos(lat_rad), 1e-6)))
+
+    return BoundingBox(
+        min_lat=lat - d_lat,
+        min_lon=lon - d_lon,
+        max_lat=lat + d_lat,
+        max_lon=lon + d_lon,
+    )

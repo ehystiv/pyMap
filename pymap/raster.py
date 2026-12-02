@@ -19,6 +19,7 @@ from pymap.parsing import (
     ROAD_CATEGORY_ORDER,
     WATERWAY_CATEGORY_ORDER,
 )
+from pymap.marker import Marker, draw_marker, draw_vicolo
 from pymap.projection import Projector, ProjectionMode
 
 Orientation = Literal["portrait", "landscape"]
@@ -78,6 +79,25 @@ def a2_pixel_size(dpi: int, orientation: Orientation = "portrait") -> tuple[int,
     if orientation == "portrait":
         return short_px, long_px
     return long_px, short_px
+
+
+def ground_size_for_scale(
+    scale: float, orientation: Orientation = "portrait", padding_mm: float = 12.0
+) -> tuple[float, float]:
+    """Larghezza e altezza a terra (in metri) dell'area stampabile del foglio A2.
+
+    A scala 1:`scale`, 1 mm sul foglio vale `scale` mm a terra. L'area
+    stampabile è il foglio meno il margine `padding_mm` su ogni lato.
+    """
+    if scale <= 0:
+        raise ValueError("La scala deve essere positiva")
+    if orientation == "portrait":
+        paper_w, paper_h = A2_SHORT_MM, A2_LONG_MM
+    else:
+        paper_w, paper_h = A2_LONG_MM, A2_SHORT_MM
+    usable_w = paper_w - 2 * padding_mm
+    usable_h = paper_h - 2 * padding_mm
+    return usable_w * scale / 1000.0, usable_h * scale / 1000.0
 
 
 def _mm_to_px(mm: float, dpi: int) -> float:
@@ -151,7 +171,18 @@ def _draw_polygon_with_holes(
             draw.polygon(hole, fill=background_color)
 
 
-def render_raster(parsed: ParsedData, bbox, style: RasterStyle) -> Image.Image:
+MARKER_SIZE_MM = 12.0
+VICOLO_WIDTH_MM = 1.2
+VICOLO_BADGE_R_MM = 3.5
+
+
+def render_raster(
+    parsed: ParsedData,
+    bbox,
+    style: RasterStyle,
+    markers: list[Marker] | None = None,
+    vicolo: list[tuple[float, float]] | None = None,
+) -> Image.Image:
     """Disegna la mappa direttamente in pixel e restituisce un'immagine Pillow RGB."""
     width_px, height_px = a2_pixel_size(style.dpi, style.orientation)
     padding_px = _mm_to_px(style.padding_mm, style.dpi)
@@ -198,6 +229,13 @@ def render_raster(parsed: ParsedData, bbox, style: RasterStyle) -> Image.Image:
             points = projector.project_linestring(coords)
             if len(points) >= 2:
                 draw.line(points, fill=style.road_color, width=width_px_line, joint="curve")
+
+    if vicolo:
+        draw_vicolo(draw, projector.project_linestring(vicolo),
+                    _mm_to_px(VICOLO_WIDTH_MM, style.dpi), _mm_to_px(VICOLO_BADGE_R_MM, style.dpi))
+    for m in markers or []:
+        x, y = projector.project(m.lat, m.lon)
+        draw_marker(draw, x, y, _mm_to_px(MARKER_SIZE_MM, style.dpi))
 
     return image
 
